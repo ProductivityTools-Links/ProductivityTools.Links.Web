@@ -12,6 +12,8 @@ import { parseAuthors } from '../Links/authorsUtils.js'
 import { DndProvider } from 'react-dnd'
 import { HTML5Backend } from 'react-dnd-html5-backend'
 import { auth, logout, getToken } from '../../Session/firebase'
+import { useAuth } from '../../Session/AuthContext'
+import Login from '../../Session/login'
 import Token from '../Token'
 import './index.css'
 
@@ -22,6 +24,7 @@ function Console(props) {
     let navigate = useNavigate();
     let location = useLocation();
     let params = useParams();
+    const { user, authReady } = useAuth();
 
     const [data, setData] = useState(null)
     const [filteredData, setFilteredData] = useState(null);
@@ -52,6 +55,12 @@ function Console(props) {
 
     // const [filter, setFilter] = useState();
     useEffect(() => {
+        if (!authReady || !user) {
+            setTreeLinks(null);
+            setFilteredData(null);
+            setSelectedNode(undefined);
+            return;
+        }
 
         var authors = []
 
@@ -99,37 +108,41 @@ function Console(props) {
         }
 
         const call = async () => {
-            let x = navigate;
-            let y = location;
-            let z = params;
-            let treeStructure = await service.getTreeLinks(params.login, includeArchived);
-            getOwners(treeStructure);
-            authors.sort((a, b) => a.name.localeCompare(b.name));
-            setExistingAuthors(authors.map(a => a.name));
-            setTreeLinks(treeStructure);
-            if (filterInput && filterInput.trim() !== '') {
-                let copyData = { ...treeStructure };
-                copyData.child = getFilteredNodes(treeStructure.child, filterInput.trim());
-                setFilteredData(copyData);
-                if (selectedNode && selectedNode._id !== treeStructure._id) {
-                    var updatedSelected = findNodeById(copyData, selectedNode._id);
-                    setSelectedNode(updatedSelected || copyData);
+            try {
+                let x = navigate;
+                let y = location;
+                let z = params;
+                let treeStructure = await service.getTreeLinks(params.login, includeArchived);
+                getOwners(treeStructure);
+                authors.sort((a, b) => a.name.localeCompare(b.name));
+                setExistingAuthors(authors.map(a => a.name));
+                setTreeLinks(treeStructure);
+                if (filterInput && filterInput.trim() !== '') {
+                    let copyData = { ...treeStructure };
+                    copyData.child = getFilteredNodes(treeStructure.child, filterInput.trim());
+                    setFilteredData(copyData);
+                    if (selectedNode && selectedNode._id !== treeStructure._id) {
+                        var updatedSelected = findNodeById(copyData, selectedNode._id);
+                        setSelectedNode(updatedSelected || copyData);
+                    } else {
+                        setSelectedNode(copyData);
+                    }
                 } else {
-                    setSelectedNode(copyData);
+                    setFilteredData(treeStructure);
+                    if (selectedNode && selectedNode._id !== treeStructure._id) {
+                        var updatedSelected = findNodeById(treeStructure, selectedNode._id);
+                        setSelectedNode(updatedSelected || treeStructure);
+                    } else {
+                        setSelectedNode(treeStructure);
+                    }
                 }
-            } else {
-                setFilteredData(treeStructure);
-                if (selectedNode && selectedNode._id !== treeStructure._id) {
-                    var updatedSelected = findNodeById(treeStructure, selectedNode._id);
-                    setSelectedNode(updatedSelected || treeStructure);
-                } else {
-                    setSelectedNode(treeStructure);
-                }
+                console.log("getTreeLinks", treeStructure);
+            } catch (err) {
+                console.error("Failed to load tree links:", err);
             }
-            console.log("getTreeLinks", treeStructure);
         }
         call();
-    }, [date, includeArchived, params.login])
+    }, [date, includeArchived, params.login, authReady, user])
 
     const findNodeById = (node, id) => {
         if (node._id == id) {
@@ -244,6 +257,24 @@ function Console(props) {
 
     const clearFilterBox = () => {
 
+    }
+
+    if (!authReady) {
+        return (
+            <div className="console-layout">
+                <div style={{ padding: '24px', color: '#475569' }}>Checking authentication...</div>
+            </div>
+        );
+    }
+
+    if (!user) {
+        return (
+            <div className="console-layout">
+                <div style={{ padding: '24px' }}>
+                    <Login callback={() => setDate(new Date().getTime())} />
+                </div>
+            </div>
+        );
     }
 
     return (

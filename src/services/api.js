@@ -1,5 +1,7 @@
 import axios from 'axios'
+import { isJwtExpired } from 'jwt-check-expiration'
 import { config } from '../config.js'
+import { auth } from '../Session/firebase'
 import statusService from './statusService'
 
 
@@ -24,15 +26,39 @@ async function invokeCallWithToast(call, pendingMessage, successMessage) {
 }
 
 
+async function getValidToken(forceRefresh = false) {
+    let token = localStorage.getItem('token');
+    let expired = !token;
+    if (token && !forceRefresh) {
+        try {
+            expired = isJwtExpired(token);
+        } catch (e) {
+            expired = true;
+        }
+    }
+
+    if ((expired || forceRefresh) && auth.currentUser) {
+        token = await auth.currentUser.getIdToken(true);
+        localStorage.setItem('token', token);
+    }
+
+    return token;
+}
+
 async function invokeCall(call) {
-    let token = localStorage.getItem('token')
-    console.log("token from localstorage", token)
-    const header = { headers: { Authorization: `Bearer ${token}` } }
+    let token = await getValidToken(false);
+    const header = { headers: { Authorization: `Bearer ${token}` } };
     try {
         const response = await call(header);
-        //   debugger;
         return response;
     } catch (error) {
+        if (error?.response?.status === 401 && auth.currentUser) {
+            const refreshedToken = await getValidToken(true);
+            if (refreshedToken) {
+                const retryHeader = { headers: { Authorization: `Bearer ${refreshedToken}` } };
+                return await call(retryHeader);
+            }
+        }
         console.log("Call endpoint");
         console.log(error);
         throw error;
@@ -75,7 +101,7 @@ async function addNode(parentId, name) {
 async function getLinks(selectedNodeId) {
     let call = async (header) => {
         console.log("getLinks")
-        const response = await axios.get(`${config.PATH_BASE}/Link/${selectedNodeId}`);
+        const response = await axios.get(`${config.PATH_BASE}/Link/${selectedNodeId}`, header);
         return response.data;
     }
     return invokeCallWithToast(call, "request links", "links returned")

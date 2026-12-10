@@ -5,7 +5,7 @@ export default function Login({ callback }) {
 
     const signIn = async () => {
         let user = await signInWithGoogle();
-        if (user) {
+        if (user && callback) {
             callback(user);
         }
     }

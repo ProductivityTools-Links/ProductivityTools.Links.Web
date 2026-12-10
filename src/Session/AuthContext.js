@@ -4,11 +4,13 @@ import { auth } from './firebase';
 import statusService from '../services/statusService';
 
 const AuthContext = createContext({
-    user: null
+    user: null,
+    authReady: false
 });
 
 export function AuthProvider({ children }) {
     const [user, setUser] = useState(null);
+    const [authReady, setAuthReady] = useState(false);
     const [tokenRefreshTime, setTokenRefreshTime] = useState(() => {
         const stored = localStorage.getItem('tokenRefreshTime');
         return stored ? new Date(stored) : null;
@@ -59,6 +61,7 @@ export function AuthProvider({ children }) {
                     statusService.info('Session token saved in local storage');
                 }
             }
+            setAuthReady(true);
         });
     }, [refreshToken]);
 
@@ -79,7 +82,7 @@ export function AuthProvider({ children }) {
     }, [refreshToken]);
 
     return (
-        <AuthContext.Provider value={{ user, tokenRefreshTime, refreshToken }}>
+        <AuthContext.Provider value={{ user, authReady, tokenRefreshTime, refreshToken }}>
             {children}
         </AuthContext.Provider>
     );
