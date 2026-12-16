@@ -120,7 +120,7 @@ async function updateLink(id, parentId, name, url, description, authors, type = 
 
 async function moveLink(id, targetParentId) {
     let call = async (header) => {
-        const data = { id: Number(id), targetParentId: Number(targetParentId) }
+        const data = { id: id, targetParentId: targetParentId }
         const response = await axios.post(`${config.PATH_BASE}/Relation`, data, header)
         return response.data;
     }
@@ -147,7 +147,7 @@ async function deleteNode(id) {
 
 async function moveTreeItem(id, targetParentId) {
     let call = async (header) => {
-        const data = { id: Number(id), targetParentId: Number(targetParentId) }
+        const data = { id: id, targetParentId: targetParentId }
         const response = await axios.post(`${config.PATH_BASE}/Relation`, data, header)
         return response.data;
     }
@@ -201,7 +201,7 @@ async function unarchiveNode(id) {
 
 async function incrementLinkClicks(id) {
     let call = async (header) => {
-        const data = { id: Number(id) }
+        const data = { id: id }
         const response = await axios.post(`${config.PATH_BASE}/Link/Click`, data, header)
         return response.data;
     }

@@ -5,7 +5,7 @@ import service from '../../services/api.js';
 export const isRealDbId = (id) => {
     if (id === undefined || id === null || id === 'authors') return false;
     if (typeof id === 'number') return Number.isInteger(id) && id >= 0;
-    if (typeof id === 'string' && /^\d+$/.test(id.trim())) return true;
+    if (typeof id === 'string') return id.trim().length > 0;
     return false;
 };
 
@@ -43,8 +43,8 @@ export const performMoveTreeOrLinkItem = async (draggedItem, targetNode, refresh
     if (!canMoveItemToTarget(draggedItem, targetNode)) {
         return;
     }
-    const itemId = Number(draggedItem._id);
-    const targetParentId = Number(targetNode._id);
+    const itemId = draggedItem._id;
+    const targetParentId = targetNode._id;
     console.log("moveItem", itemId, targetParentId);
     if (draggedItem._type === 'Node') {
         await service.moveTreeItem(itemId, targetParentId);
