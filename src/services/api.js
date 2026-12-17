@@ -208,6 +208,15 @@ async function incrementLinkClicks(id) {
     return invokeCallWithToast(call, "Incrementing link clicks", "Link click recorded")
 }
 
+async function approveMcpOAuth(payload) {
+    const base = String(config.PATH_BASE || '').replace(/\/+$/, '');
+    let call = async (header) => {
+        const response = await axios.post(`${base}/oauth/approve`, payload, header);
+        return response.data;
+    };
+    return invokeCallWithToast(call, "Approving MCP OAuth access", "MCP access approved");
+}
+
 const service = {
     getDate,
     // getTree,
@@ -224,7 +233,8 @@ const service = {
     deleteLink,
     moveTreeItem,
     getAccounts,
-    createAccountIfNotExists
+    createAccountIfNotExists,
+    approveMcpOAuth
 }
 
 export default service

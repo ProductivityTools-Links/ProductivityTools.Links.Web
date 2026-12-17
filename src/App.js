@@ -6,6 +6,7 @@ import { BrowserRouter as Router, Route, Routes } from 'react-router-dom'
 import Date from './Components/Date'
 import Console from './Components/Console';
 import Home from './Components/Home';
+import OAuthConsent from './Components/OAuthConsent';
 
 import Login from './Session/login'
 import { AuthProvider } from './Session/AuthContext'
@@ -32,6 +33,7 @@ function App() {
             <Router >
               <Routes>
                 <Route path='/login' element={<Login />} />
+                <Route path='/oauth/consent' element={<OAuthConsent />} />
                 <Route path='/Console' element={<Console />} />
                 <Route path='/Date' element={<Date />} />
                 <Route path='/' element={<Home />} />
