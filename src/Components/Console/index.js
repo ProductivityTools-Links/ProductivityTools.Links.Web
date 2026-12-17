@@ -7,6 +7,13 @@ import {
 import service from '../../services/api.js'
 import Tree from '../Tree/index.js';
 import { StyledEngineProvider } from '@mui/material/styles';
+import Box from '@mui/material/Box';
+import Checkbox from '@mui/material/Checkbox';
+import FormControlLabel from '@mui/material/FormControlLabel';
+import Tooltip from '@mui/material/Tooltip';
+import Typography from '@mui/material/Typography';
+import ContentCopyIcon from '@mui/icons-material/ContentCopy';
+import CheckIcon from '@mui/icons-material/Check';
 import Links from '../Links'
 import { parseAuthors } from '../Links/authorsUtils.js'
 import { DndProvider } from 'react-dnd'
@@ -15,16 +22,63 @@ import { auth, logout, getToken } from '../../Session/firebase'
 import { useAuth } from '../../Session/AuthContext'
 import Login from '../../Session/login'
 import Token from '../Token'
+import statusService from '../../services/statusService'
+import { getMcpServerUrl } from '../../config'
 import './index.css'
 
+const copyTextToClipboard = async (text) => {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(text);
+    } else {
+        const textArea = document.createElement('textarea');
+        textArea.value = text;
+        textArea.style.position = 'fixed';
+        textArea.style.left = '-999999px';
+        textArea.style.top = '-999999px';
+        document.body.appendChild(textArea);
+        textArea.focus();
+        textArea.select();
+        document.execCommand('copy');
+        textArea.remove();
+    }
+};
 
 
 
-function Console(props) {
+
+function Console({ debug: debugProp, setDebug: setDebugProp } = {}) {
     let navigate = useNavigate();
     let location = useLocation();
     let params = useParams();
     const { user, authReady } = useAuth();
+    const [internalDebug, setInternalDebug] = useState(false);
+    const debug = debugProp !== undefined ? debugProp : internalDebug;
+    const setDebug = setDebugProp !== undefined ? setDebugProp : setInternalDebug;
+    const [mcpCopied, setMcpCopied] = useState(false);
+    const mcpCopyTimerRef = useRef(null);
+    const mcpServerUrl = getMcpServerUrl();
+
+    useEffect(() => {
+        return () => {
+            if (mcpCopyTimerRef.current) {
+                clearTimeout(mcpCopyTimerRef.current);
+            }
+        };
+    }, []);
+
+    const handleCopyMcpUrl = async () => {
+        try {
+            await copyTextToClipboard(mcpServerUrl);
+            setMcpCopied(true);
+            statusService.success('MCP server URL copied to clipboard!');
+            if (mcpCopyTimerRef.current) {
+                clearTimeout(mcpCopyTimerRef.current);
+            }
+            mcpCopyTimerRef.current = setTimeout(() => setMcpCopied(false), 1800);
+        } catch (err) {
+            console.error('Failed to copy MCP URL:', err);
+        }
+    };
 
     const [data, setData] = useState(null)
     const [filteredData, setFilteredData] = useState(null);
@@ -310,6 +364,52 @@ function Console(props) {
 
                 <div className="console-topbar-right">
                     <span className="console-node-indicator">selectedNode: {selectedNode && selectedNode._id}</span>
+                    {debug && (
+                        <Tooltip title="Kliknij, aby skopiować adres serwera MCP">
+                            <Box
+                                component="button"
+                                type="button"
+                                data-testid="mcp-server-url"
+                                onClick={handleCopyMcpUrl}
+                                sx={{
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    gap: '5px',
+                                    px: '8px',
+                                    py: '3px',
+                                    fontSize: '0.78rem',
+                                    fontFamily: 'monospace',
+                                    color: '#1e40af',
+                                    backgroundColor: '#eff6ff',
+                                    border: '1px solid #bfdbfe',
+                                    borderRadius: '6px',
+                                    cursor: 'pointer',
+                                    '&:hover': {
+                                        backgroundColor: '#dbeafe',
+                                    },
+                                }}
+                            >
+                                <span>MCP: {mcpServerUrl}</span>
+                                {mcpCopied ? (
+                                    <CheckIcon sx={{ fontSize: 14, color: '#2e7d32' }} />
+                                ) : (
+                                    <ContentCopyIcon sx={{ fontSize: 13, color: '#1d4ed8' }} />
+                                )}
+                            </Box>
+                        </Tooltip>
+                    )}
+                    <FormControlLabel
+                        control={
+                            <Checkbox
+                                checked={debug}
+                                onChange={(e) => setDebug(e.target.checked)}
+                                size="small"
+                                color="primary"
+                            />
+                        }
+                        label={<Typography variant="body2" sx={{ color: '#666' }}>Debug</Typography>}
+                        style={{ margin: 0, userSelect: 'none' }}
+                    />
                     <button className="console-btn" onClick={logoutAction}>Logout</button>
                 </div>
             </header>
